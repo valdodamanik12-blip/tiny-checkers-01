@@ -4,13 +4,13 @@ U=os.environ['MAKEFUN_ENV_URL']
 A,B,G,H,F,R,FULL=0x0101010101010101,0x0202020202020202,0x4040404040404040,0x8080808080808080,0xFF00000000000000,0xFF,(1<<64)-1
 MB=tuple(100+(q>>3)*7+min(q&7,7-(q&7))*2 for q in range(64))
 KB=tuple(175+min(q&7,7-(q&7))*3+min(q>>3,7-(q>>3))*2 for q in range(64))
-N=[0];BUD=12000;TT={};X=Exception
+N=[0];BUD=7000;TT={};X=Exception
 S=lambda v,d:(v<<d)&FULL if d>0 else v>>-d
 def parse(p):
- t,side,_=p.split();L=[0,0,0,0]
+ t,side,nc=p.split();L=[0,0,0,0]
  for i,c in enumerate(t):
   if c!='.':L['bBwW'.index(c)]|=1<<(2*i+((i>>2)&1))
- return L[0],L[1],L[2],L[3],side=='b'
+ return L[0],L[1],L[2],L[3],side=='b',int(nc)
 def ev(bm,bk,wm,wk):
  s=0
  for x,t,g in ((bm,MB,1),(bk,KB,1),(wm,MB,-1),(wk,KB,-1)):
@@ -57,10 +57,10 @@ def gen(bm,bk,wm,wk,C):
  r.sort(key=lambda z:-z[0])
  if C:return r
  return [(k,p,a,b,mm,kk) for k,p,mm,kk,a,b in r]
-def sr(bm,bk,wm,wk,C,d,al,be):
+def sr(bm,bk,wm,wk,C,d,al,be,z):
  N[0]+=1
  if N[0]>BUD:raise X
- k=(bm,bk,wm,wk,C);e=TT.get(k);oa=al
+ k=(bm,bk,wm,wk,C,z);e=TT.get(k);oa=al
  if e and e[0]>=d:
   if e[2]==0:return e[1]
   if e[2]==1 and e[1]>=be:return e[1]
@@ -70,7 +70,6 @@ def sr(bm,bk,wm,wk,C,d,al,be):
  if d<=0:
   v=ev(bm,bk,wm,wk)
   if not C:v=-v
-  if d<-24:return v
   if v>=be:return v
   if v>al:al=v
   ms=[m for m in ms if m[0]>999]
@@ -80,24 +79,26 @@ def sr(bm,bk,wm,wk,C,d,al,be):
    if m[1]==e[3]:ms.insert(0,ms.pop(i));break
  bv=-999999;bp=None;a=al
  for m in ms:
-  v=-sr(m[2],m[3],m[4],m[5],not C,d-1,-be,-a)
+  n=0 if m[0]>999 else z+1
+  v=0 if n>39 else -sr(m[2],m[3],m[4],m[5],not C,d-1,-be,-a,n)
   if v>bv:bv=v;bp=m[1]
   if v>a:a=v
   if a>=be:break
  TT[k]=[d,bv,0 if oa<bv<be else (1 if bv>=be else 2),bp]
  if len(TT)>200000:TT.clear()
  return bv
-def best(bm,bk,wm,wk,C):
+def best(bm,bk,wm,wk,C,z):
  ms=gen(bm,bk,wm,wk,C)
  if not ms:return None
  if len(ms)==1:return ms[0][1]
  mv=ms[0][1]
- for d in range(1,11):
+ for d in range(1,9):
   N[0]=0
   try:
    a=-999999;bv=-999999;c=ms[0][1]
    for m in ms:
-    v=-sr(m[2],m[3],m[4],m[5],not C,d-1,-999999,-a)
+    n=0 if m[0]>999 else z+1
+    v=0 if n>39 else -sr(m[2],m[3],m[4],m[5],not C,d-1,-999999,-a,n)
     if v>bv:bv=v;c=m[1]
     if v>a:a=v
    mv=c
@@ -113,8 +114,8 @@ def main():
   if g.get('status')=='done':break
   while g.get('status')=='your_move':
    try:
-    bm,bk,wm,wk,C=parse(g['position'])
-    mv=best(bm,bk,wm,wk,C)
+    bm,bk,wm,wk,C,nc=parse(g['position'])
+    mv=best(bm,bk,wm,wk,C,nc)
     if mv is None:g=post('/resign',{'game':g['game']});continue
     g=post('/move',{'game':g['game'],'move':''.join(chr(97+(s&7))+str((s>>3)+1) for s in mv)})
    except Exception:
