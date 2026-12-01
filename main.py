@@ -4,7 +4,7 @@ U=os.environ['MAKEFUN_ENV_URL']
 A,B,G,H,F,R,FULL=0x0101010101010101,0x0202020202020202,0x4040404040404040,0x8080808080808080,0xFF00000000000000,0xFF,(1<<64)-1
 MB=tuple(100+(q>>3)*7+min(q&7,7-(q&7))*2 for q in range(64))
 KB=tuple(175+min(q&7,7-(q&7))*3+min(q>>3,7-(q>>3))*2 for q in range(64))
-N=[0];BUD=7000;TT={};X=Exception
+N=[0];BUD=10000;TT={};X=Exception
 S=lambda v,d:(v<<d)&FULL if d>0 else v>>-d
 def parse(p):
  t,side,nc=p.split();L=[0,0,0,0]
